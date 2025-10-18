@@ -36,6 +36,31 @@ def extract_pages_text(file_path: str) -> List[str]:
         pages.append(t)
     return pages
 
+def extract_parties_from_by_and_between(text: str) -> Dict:
+    """Extract both parties from 'by and between' clauses and classify as vendor/customer"""
+    pattern = r'by\s+and\s+between\s+([A-Z][A-Za-z\s&,\.]+(?:LLC|Ltd|Limited|Inc|Corporation|Corp|Company|Co\.|Pvt|Private|Holdings|WorkPro)\.?)\s+and\s+(?:the\s+)?([A-Z][A-Za-z\s&,\.]+(?:LLC|Ltd|Limited|Inc|Corporation|Corp|Company|Co\.|Pvt|Private|Holdings|STATE\s+OF\s+[A-Z]+)\.?)'
+    
+    match = re.search(pattern, text, re.IGNORECASE)
+    if match:
+        party1 = match.group(1).strip()
+        party2 = match.group(2).strip()
+        
+        # Classify parties - government entities are typically customers
+        if 'STATE OF' in party2.upper() or 'DEPARTMENT' in party2.upper():
+            vendor = party1
+            customer = party2
+        else:
+            # Default: first party is vendor, second is customer
+            vendor = party1
+            customer = party2
+            
+        return {
+            "vendor": vendor,
+            "customer": customer,
+            "full_clause": match.group(0).strip()
+        }
+    return {}
+
 def find_snippets_for_pointer(pointer: str, pages: List[str], context_chars: int = 150):
     """
     Advanced fact extraction with document structure awareness and semantic matching
@@ -83,9 +108,25 @@ def find_snippets_for_pointer(pointer: str, pages: List[str], context_chars: int
             ],
             'context_boost': ['contract', 'invoice', 'bill', 'payment', 'consideration']
         },
+
+        'vendor': {
+            'triggers': ['vendor', 'supplier', 'contractor'],
+            'patterns': [
+                r'by\s+and\s+between\s+([A-Z][A-Za-z\s&,\.]+(?:LLC|Ltd|Limited|Inc|Corporation|Corp|Company|Co\.|Pvt|Private|Holdings|WorkPro)\.?)\s+and\s+(?:the\s+)?[A-Z][A-Za-z\s&,\.]+(?:LLC|Ltd|Limited|Inc|Corporation|Corp|Company|Co\.|Pvt|Private|Holdings|STATE\s+OF\s+[A-Z]+)\.?'
+            ],
+            'context_boost': ['agreement', 'contract', 'lease']
+        },
+
+        'customer': {
+            'triggers': ['customer', 'client', 'buyer'],
+            'patterns': [
+                r'by\s+and\s+between\s+[A-Z][A-Za-z\s&,\.]+(?:LLC|Ltd|Limited|Inc|Corporation|Corp|Company|Co\.|Pvt|Private|Holdings|WorkPro)\.?\s+and\s+(?:the\s+)?([A-Z][A-Za-z\s&,\.]+(?:LLC|Ltd|Limited|Inc|Corporation|Corp|Company|Co\.|Pvt|Private|Holdings|STATE\s+OF\s+[A-Z]+)\.?)'
+            ],
+            'context_boost': ['agreement', 'contract', 'lease']
+        },
         
         'parties': {
-            'triggers': ['who', 'party', 'parties', 'between', 'company', 'organization', 'signed', 'signatory'],
+            'triggers': ['who', 'party', 'parties', 'by', 'between', 'company', 'organization', 'signed', 'signatory',],
             'patterns': [
                 r'(?:between|party|parties)\s+([A-Z][a-zA-Z\s&,]+(?:Ltd|Limited|Inc|Corporation|Corp|Company|Co\.|Pvt|Private|LLC)\.?)',
                 r'(?:signed\s+by|signatory|authorized\s+by)\s*:?\s*([A-Z][a-zA-Z\s\.]+)',
@@ -204,6 +245,17 @@ def find_snippets_for_pointer(pointer: str, pages: List[str], context_chars: int
                     # Only include high-relevance matches
                     if relevance_score >= 2:
                         extracted_value = match.group(1) if match.groups() else match.group(0)
+                        
+                        # Enhanced party extraction for "by and between" clauses
+                        if query_category == 'parties' and 'by and between' in context:
+                            party_info = extract_parties_from_by_and_between(pt[start_pos:end_pos])
+                            if party_info:
+                                if 'vendor' in low:
+                                    extracted_value = party_info['vendor']
+                                elif 'customer' in low:
+                                    extracted_value = party_info['customer']
+                                else:
+                                    extracted_value = f"Vendor: {party_info['vendor']}, Customer: {party_info['customer']}"
                         
                         matches.append({
                             "page": i + 1,
