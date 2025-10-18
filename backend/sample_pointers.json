@@ -1,0 +1,16 @@
+[
+  "Invoice date",
+  "Invoice number",
+  "Vendor name",
+  "Customer name",
+  "Total amount",
+  "Subtotal",
+  "Who signed?",
+  "Payment terms",
+  "Bank details",
+  "Item descriptions",
+  "Quantities",
+  "Unit prices",
+  "Discount percentage",
+  "Late payment fees"
+]
