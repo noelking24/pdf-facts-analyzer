@@ -16,7 +16,7 @@ interface AnalysisResult {
 }
 function App() {
   const [file, setFile] = useState<File | null>(null)
-  const [pointersText, setPointersText] = useState('["List all dates", "Who signed?", "Total contract value?"]')
+  const [pointersText, setPointersText] = useState('')
   const [pointersFile, setPointersFile] = useState<File | null>(null)
   const [useJsonFile, setUseJsonFile] = useState(false)
   const [loading, setLoading] = useState(false)
@@ -66,53 +66,60 @@ function App() {
   }
 
   return (
-    <div style={{ padding: 24, fontFamily: 'system-ui, Arial' }}>
-      <h1>PDF Facts Analyzer</h1>
+    <div className='p-[24px]'>
+      <h1 className='text-2xl font-bold mb-2'>PDF Facts Analyzer</h1>
 
-      <form onSubmit={onSubmit}>
-        <div style={{ marginBottom: 12 }}>
-          <label>Choose PDF</label><br />
+      <form onSubmit={onSubmit}
+      className='bg-gray-100 border-gray-300 border shadow-md rounded px-8 pt-6 pb-8 mb-4'>
+        <div className='mb-4'>
+          <label className='font-medium '>Choose PDF</label><br />
           <input
-            type="file"
-            accept="application/pdf"
-            onChange={(e) => setFile(e.target.files?.[0] || null)}
+          className='mt-2 border border-gray-400 rounded p-2 cursor-pointer'
+          type="file"
+          accept="application/pdf"
+          onChange={(e) => setFile(e.target.files?.[0] || null)}
           />
         </div>
 
-        <div style={{ marginBottom: 12 }}>
-          <label>
+        <div className='mb-4'>
+          <label className='font-medium text-lg'>
             <input
-              type="checkbox"
-              checked={useJsonFile}
-              onChange={(e) => setUseJsonFile(e.target.checked)}
+            className='mr-2 '
+            type="checkbox"
+            checked={useJsonFile}
+            onChange={(e) => setUseJsonFile(e.target.checked)}
             />
             Upload JSON file with pointers
           </label>
         </div>
 
         {useJsonFile ? (
-          <div style={{ marginBottom: 12 }}>
-            <label>Choose JSON file</label><br />
+          <div className='mb-4'>
+            <label className='font-medium '>Choose JSON file</label><br />
             <input
-              type="file"
-              accept="application/json,.json"
-              onChange={(e) => setPointersFile(e.target.files?.[0] || null)}
+            className='mt-2 border border-gray-400 rounded p-2 cursor-pointer'
+            type="file"
+            accept="application/json,.json"
+            onChange={(e) => setPointersFile(e.target.files?.[0] || null)}
             />
           </div>
         ) : (
-          <div style={{ marginBottom: 12 }}>
-            <label>Pointers (JSON array of strings)</label><br />
+          <div className='mb-3'>
+            <label className='font-medium'>Pointers (JSON array of strings)</label><br />
             <textarea
+            className='mt-2 border border-gray-400 rounded p-2'
               value={pointersText}
               onChange={(e) => setPointersText(e.target.value)}
-              rows={6}
+              rows={3}
               cols={80}
               placeholder='["List all dates", "Who signed?", "Total contract value?"]'
             />
           </div>
         )}
 
-        <button type="submit" disabled={loading}>
+        <button
+        className='bg-blue-500 hover:bg-blue-700 text-white font-medium py-1 px-3 rounded cursor-pointer'
+         type="submit" disabled={loading}>
           {loading ? 'Analyzing...' : 'Submit'}
         </button>
       </form>
