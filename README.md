@@ -18,7 +18,7 @@ A web application that extracts specific facts from PDF documents. Users can upl
     ```
 - Then run this command to start the server:
     ```bash
-    uvicorn main:app --reload
+    uvicorn app:app --reload
     ```
 
 ### Frontend
